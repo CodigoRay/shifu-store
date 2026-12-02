@@ -157,7 +157,11 @@ export default function PayPalButtons({
       <div ref={containerRef} />
       {busy && <p className="mt-2 text-center text-xs text-black/60">Conectando con PayPal…</p>}
       {message && <p role="status" className="mt-3 rounded border border-black/10 bg-white p-3 text-sm text-black/80">{message}</p>}
-      <p className="mt-3 text-center text-[10px] leading-4 text-black/50">Entorno Sandbox: utiliza una cuenta de comprador de prueba. No se realizará un cobro real.</p>
+
+      <p className="mt-3 text-center text-[10px] leading-4 text-black/50">
+        Entorno Sandbox: utiliza una cuenta de comprador de prueba. No se realizará un cobro real. El envío internacional es US$35 en pedidos inferiores a US$100 y gratis desde US$100.
+      </p>
+
     </div>
   );
 }

@@ -14,6 +14,8 @@ type EmailOrder = {
   guest_email: string | null;
   customer_first_name: string | null;
   customer_last_name: string | null;
+  subtotal: number | string | null;
+  shipping_amount: number | string | null;
   total: number | string;
   currency: string | null;
   shipping_carrier: string | null;
@@ -109,6 +111,8 @@ function buildEmail(type: EmailType, order: EmailOrder, items: EmailItem[]) {
       <div style="padding:18px;border:1px solid #e8e5e0;background:#fff;">
         <p style="margin:0 0 14px;font-size:10px;letter-spacing:1.5px;color:#888;">RESUMEN DEL PEDIDO</p>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tbody>${itemRows}</tbody></table>
+        <div style="display:flex;justify-content:space-between;padding-top:14px;font-size:12px;color:#555;"><span>Subtotal productos</span><span>${escapeHtml(money(order.subtotal ?? order.total, currency))}</span></div>
+        <div style="display:flex;justify-content:space-between;padding-top:8px;font-size:12px;color:#555;"><span>Envío</span><span>${Number(order.shipping_amount || 0) > 0 ? escapeHtml(money(order.shipping_amount || 0, currency)) : "GRATIS"}</span></div>
         <div style="display:flex;justify-content:space-between;padding-top:16px;font-size:15px;font-weight:700;color:#171717;"><span>Total pagado</span><span>${escapeHtml(money(order.total, currency))}</span></div>
       </div>
       <p style="margin:18px 0;font-size:13px;color:#666;">Tu número de pedido es <strong style="color:#171717;">${orderNumber}</strong>. Guarda esta referencia para consultar el avance de tu compra.</p>
@@ -147,7 +151,7 @@ function buildEmail(type: EmailType, order: EmailOrder, items: EmailItem[]) {
       <p style="margin:0;text-align:center;font-size:11px;line-height:1.7;color:#888;">Shifu Club · Fans para fans.<br>Este es un mensaje automático relacionado con tu compra.</p>
     </div></body></html>`;
 
-  const text = `${heading}\n\n${intro.replace(/<[^>]*>/g, "")}\n\nPedido: ${order.order_number}\nTotal: ${money(order.total, currency)}\n\nConsulta tu pedido: ${getSiteUrl()}/seguimiento`;
+  const text = `${heading}\n\n${intro.replace(/<[^>]*>/g, "")}\n\nPedido: ${order.order_number}\nSubtotal: ${money(order.subtotal ?? order.total, currency)}\nEnvío: ${Number(order.shipping_amount || 0) > 0 ? money(order.shipping_amount || 0, currency) : "Gratis"}\nTotal: ${money(order.total, currency)}\n\nConsulta tu pedido: ${getSiteUrl()}/seguimiento`;
   return { subject, html, text };
 }
 
@@ -202,7 +206,7 @@ export async function sendOrderEmailNotification(db: DbClient, orderId: string, 
   let claim: Awaited<ReturnType<typeof claimNotification>> | null = null;
   try {
     const { data: order, error: orderError } = await db.from("orders")
-      .select("id,order_number,guest_email,customer_first_name,customer_last_name,total,currency,shipping_carrier,tracking_number,tracking_url")
+      .select("id,order_number,guest_email,customer_first_name,customer_last_name,subtotal,shipping_amount,total,currency,shipping_carrier,tracking_number,tracking_url")
       .eq("id", orderId).single();
     if (orderError || !order) throw new Error("No se encontró el pedido para preparar el correo.");
     const email = String(order.guest_email || "").trim().toLowerCase();

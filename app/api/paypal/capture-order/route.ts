@@ -42,7 +42,7 @@ export async function POST(request: Request) {
 
     const db = adminDb();
     const { data: localOrder, error: localError } = await db.from("orders")
-      .select("id,order_number,total,currency,payment_status,paypal_capture_id")
+      .select("id,order_number,subtotal,shipping_amount,total,currency,payment_status,paypal_capture_id,shipping_country_code")
       .eq("paypal_order_id", orderID).single();
     if (localError || !localOrder) {
       return NextResponse.json({ error: "No encontramos el pedido de Shifu Store asociado a este pago" }, { status: 404 });
@@ -70,8 +70,23 @@ export async function POST(request: Request) {
     if (!lookup.ok) return NextResponse.json({ error: "No se pudo verificar la orden PayPal" }, { status: 400 });
 
     const unit = paypalOrder.purchase_units?.[0];
-    if (paypalOrder.purchase_units?.length !== 1 || unit?.custom_id !== "shifu-store" || unit.amount?.currency_code !== "USD" || unit.amount?.value !== Number(localOrder.total).toFixed(2)) {
-      return NextResponse.json({ error: "Los datos del pago no coinciden con el pedido" }, { status: 400 });
+    const expectedSubtotal = Number(localOrder.subtotal).toFixed(2);
+    const expectedShipping = Number(localOrder.shipping_amount || 0).toFixed(2);
+    const paypalBreakdown = unit?.amount?.breakdown;
+    const paypalShippingValue = paypalBreakdown?.shipping?.value ?? "0.00";
+
+    if (
+      paypalOrder.purchase_units?.length !== 1 ||
+      unit?.custom_id !== "shifu-store" ||
+      unit.amount?.currency_code !== "USD" ||
+      unit.amount?.value !== Number(localOrder.total).toFixed(2) ||
+      paypalBreakdown?.item_total?.currency_code !== "USD" ||
+      paypalBreakdown?.item_total?.value !== expectedSubtotal ||
+      (Number(localOrder.shipping_amount || 0) > 0 && paypalBreakdown?.shipping?.currency_code !== "USD") ||
+      paypalShippingValue !== expectedShipping ||
+      localOrder.shipping_country_code === "CO"
+    ) {
+      return NextResponse.json({ error: "Los importes, el envío o el destino del pago no coinciden con el pedido" }, { status: 400 });
     }
 
     const paypalItems = unit.items;

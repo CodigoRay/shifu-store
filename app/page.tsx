@@ -51,6 +51,9 @@ const productPresentation: Record<string, Pick<Product, "color" | "label" | "art
 };
 
 const CART_STORAGE_KEY = "shifu-store-cart-v3-variants";
+const FREE_SHIPPING_THRESHOLD_USD = 100;
+const LOCAL_SHIPPING_USD = 10;
+const INTERNATIONAL_SHIPPING_USD = 35;
 
 const rates: Record<Currency, number> = {
   USD: 1,
@@ -277,6 +280,14 @@ export default function Home() {
     (total, line) => total + (line.product.priceUSD + Number(line.variant.price_adjustment || 0)) * line.quantity,
     0,
   );
+  const isColombiaDestination = customer.countryCode.trim().toUpperCase() === "CO" || customer.countryName.trim().toLowerCase().includes("colombia");
+  const shippingUSD = cartTotalUSD >= FREE_SHIPPING_THRESHOLD_USD
+    ? 0
+    : isColombiaDestination
+      ? LOCAL_SHIPPING_USD
+      : INTERNATIONAL_SHIPPING_USD;
+  const amountToFreeShippingUSD = Math.max(0, FREE_SHIPPING_THRESHOLD_USD - cartTotalUSD);
+  const cartGrandTotalUSD = cartTotalUSD + shippingUSD;
 
   useEffect(() => {
     if (cartCount === 0) setCheckoutOpen(false);
@@ -746,11 +757,36 @@ export default function Home() {
                   })}
                 </div>
                 <div className="border-t border-black/10 px-5 py-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold">Subtotal</span>
-                    <span className="text-lg font-black">{formatMoney(cartTotalUSD, currency)}</span>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold">Subtotal</span>
+                      <span className="text-sm font-semibold">{formatMoney(cartTotalUSD, currency)}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold">Envío {isColombiaDestination ? "local" : "internacional"}</span>
+                      <span className={`text-sm font-bold ${shippingUSD === 0 ? "text-emerald-700" : ""}`}>
+                        {shippingUSD === 0 ? "GRATIS" : formatMoney(shippingUSD, currency)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-black/10 pt-2">
+                      <span className="text-sm font-black">Total estimado</span>
+                      <span className="text-lg font-black">{formatMoney(cartGrandTotalUSD, currency)}</span>
+                    </div>
+                    {amountToFreeShippingUSD > 0 ? (
+                      <p className="text-[10px] leading-4 text-black/55">
+                        Agrega {formatMoney(amountToFreeShippingUSD, currency)} en productos para obtener envío gratis.
+                      </p>
+                    ) : (
+                      <p className="text-[10px] leading-4 font-semibold text-emerald-700">
+                        ¡Tu pedido tiene envío gratis!
+                      </p>
+                    )}
+                    {isColombiaDestination && (
+                      <p className="rounded border border-amber-200 bg-amber-50 p-2 text-[10px] leading-4 text-amber-900">
+                        Los pagos para Colombia estarán disponibles próximamente con Wompi. La tarifa local es US$10 para compras inferiores a US$100.
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-2 text-[10px] leading-4 text-black/50">El envío y los impuestos se calcularán al configurar el checkout internacional.</p>
                   {!checkoutOpen ? (
                     <div className="mt-5 grid grid-cols-2 gap-2">
                       <button
@@ -774,7 +810,7 @@ export default function Home() {
                         <h3 className="text-sm font-black">DATOS DE ENTREGA</h3>
                         <button type="button" onClick={() => setCheckoutOpen(false)} className="text-[10px] font-bold underline underline-offset-4">VOLVER AL CARRITO</button>
                       </div>
-                      <p className="mb-3 text-xs leading-5 text-black/60">Completa tus datos para continuar con el pago seguro mediante PayPal Sandbox.</p>
+                      <p className="mb-3 text-xs leading-5 text-black/60">Completa tus datos de entrega. PayPal está disponible para destinos internacionales; los pagos en Colombia se habilitarán con Wompi.</p>
                       <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {([['firstName','Nombre'],['lastName','Apellidos'],['email','Correo electrónico'],['phone','Teléfono'],['countryName','País'],['countryCode','Código país (2 letras)'],['addressLine1','Dirección'],['addressLine2','Apto / complemento (opcional)'],['city','Ciudad'],['stateRegion','Departamento / estado'],['postalCode','Código postal']] as const).map(([key,label]) => (
                           <label key={key} className="block text-[10px] font-semibold tracking-wide text-black/70">
@@ -783,7 +819,13 @@ export default function Home() {
                           </label>
                         ))}
                       </div>
-                      <PayPalButtons items={cartItems.map((line) => ({ variantId: line.variant.id, quantity: line.quantity }))} customer={customer} onSuccess={(result) => { setCompletedOrder({orderNumber:result.orderNumber,orderID:result.orderID}); setCart({}); setCartOpen(false); setCheckoutOpen(false); }} />
+                      {isColombiaDestination ? (
+                        <div className="rounded border border-black/10 bg-white p-3 text-xs leading-5 text-black/65">
+                          El pago para Colombia estará disponible próximamente con Wompi. Por ahora, PayPal acepta pedidos con destino internacional.
+                        </div>
+                      ) : (
+                        <PayPalButtons items={cartItems.map((line) => ({ variantId: line.variant.id, quantity: line.quantity }))} customer={customer} onSuccess={(result) => { setCompletedOrder({orderNumber:result.orderNumber,orderID:result.orderID}); setCart({}); setCartOpen(false); setCheckoutOpen(false); }} />
+                      )}
                     </div>
                   )}
                 </div>

@@ -5,6 +5,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const FREE_SHIPPING_THRESHOLD_CENTS = 10_000;
+const INTERNATIONAL_SHIPPING_CENTS = 3_500;
 
 type CartRequestItem = { variantId: string; quantity: number };
 type VariantRow = {
@@ -75,6 +77,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Completa nombre, correo, teléfono y dirección de entrega" }, { status: 400 });
     }
 
+    if (customer.countryCode === "CO" || customer.countryName.toLowerCase().includes("colombia")) {
+      return NextResponse.json({
+        error: "Los pagos para Colombia estarán disponibles próximamente con Wompi. PayPal está habilitado para pedidos internacionales."
+      }, { status: 400 });
+    }
+
     const quantities = new Map<string, number>();
     for (const item of body.items as CartRequestItem[]) {
       if (!item || typeof item.variantId !== "string" || !UUID_RE.test(item.variantId) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
@@ -143,10 +151,18 @@ export async function POST(request: Request) {
     }
 
     const cents = rows.reduce((sum, row) => sum + Math.round(row.unit_price * 100) * row.quantity, 0);
-    if (!Number.isSafeInteger(cents) || cents <= 0 || cents > 1000000) {
-      return NextResponse.json({ error: "Total no válido" }, { status: 400 });
+    if (!Number.isSafeInteger(cents) || cents <= 0) {
+      return NextResponse.json({ error: "Subtotal no válido" }, { status: 400 });
     }
-    const total = (cents / 100).toFixed(2);
+
+    const subtotal = (cents / 100).toFixed(2);
+    const shippingCents = cents >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : INTERNATIONAL_SHIPPING_CENTS;
+    const shippingAmount = (shippingCents / 100).toFixed(2);
+    const totalCents = cents + shippingCents;
+    if (!Number.isSafeInteger(totalCents) || totalCents <= 0 || totalCents > 1000000) {
+      return NextResponse.json({ error: "El total del pedido supera el límite permitido" }, { status: 400 });
+    }
+    const total = (totalCents / 100).toFixed(2);
 
     const token = await getAccessToken();
     const paypalResponse = await fetch(`${paypalBaseUrl()}/v2/checkout/orders`, {
@@ -161,7 +177,14 @@ export async function POST(request: Request) {
         purchase_units: [{
           custom_id: "shifu-store",
           description: "Compra en Shifu Store",
-          amount: { currency_code: "USD", value: total, breakdown: { item_total: { currency_code: "USD", value: total } } },
+          amount: {
+            currency_code: "USD",
+            value: total,
+            breakdown: {
+              item_total: { currency_code: "USD", value: subtotal },
+              shipping: { currency_code: "USD", value: shippingAmount },
+            },
+          },
           items: rows.map((row) => ({
             name: `${row.product_name} - ${row.variant_label}`.slice(0, 127),
             sku: row.variant_sku,
@@ -183,9 +206,9 @@ export async function POST(request: Request) {
       customer_last_name: customer.lastName,
       customer_phone: customer.phone,
       currency: "USD",
-      subtotal: total,
+      subtotal,
       discount_amount: 0,
-      shipping_amount: 0,
+      shipping_amount: shippingAmount,
       tax_amount: 0,
       total,
       shipping_recipient: `${customer.firstName} ${customer.lastName}`,
@@ -238,7 +261,14 @@ export async function POST(request: Request) {
     }
 
     await db.from("order_events").insert({ order_id: order.id, event_type: "order_created", description: "Pedido creado y existencias reservadas durante 30 minutos; pago pendiente de confirmación." });
-    return NextResponse.json({ id: paypal.id, orderNumber: order.order_number, amount: total, currency: "USD" });
+    return NextResponse.json({
+      id: paypal.id,
+      orderNumber: order.order_number,
+      subtotal,
+      shippingAmount,
+      amount: total,
+      currency: "USD",
+    });
   } catch (error) {
     console.error("create-order:", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "No se pudo iniciar el pedido. Comprueba la configuración del servidor." }, { status: 500 });
