@@ -280,7 +280,7 @@ export default function Home() {
     (total, line) => total + (line.product.priceUSD + Number(line.variant.price_adjustment || 0)) * line.quantity,
     0,
   );
-  const isColombiaDestination = customer.countryCode.trim().toUpperCase() === "CO" || customer.countryName.trim().toLowerCase().includes("colombia");
+  const isColombiaDestination = customer.countryCode === "CO";
   const shippingUSD = cartTotalUSD >= FREE_SHIPPING_THRESHOLD_USD
     ? 0
     : isColombiaDestination
@@ -812,12 +812,24 @@ export default function Home() {
                       </div>
                       <p className="mb-3 text-xs leading-5 text-black/60">Completa tus datos de entrega. PayPal está disponible para destinos internacionales; los pagos en Colombia se habilitarán con Wompi.</p>
                       <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {([['firstName','Nombre'],['lastName','Apellidos'],['email','Correo electrónico'],['phone','Teléfono'],['countryName','País'],['countryCode','Código país (2 letras)'],['addressLine1','Dirección'],['addressLine2','Apto / complemento (opcional)'],['city','Ciudad'],['stateRegion','Departamento / estado'],['postalCode','Código postal']] as const).map(([key,label]) => (
+                        {([['firstName','Nombre'],['lastName','Apellidos'],['email','Correo electrónico'],['phone','Teléfono'],['addressLine1','Dirección'],['addressLine2','Apto / complemento (opcional)'],['city','Ciudad'],['stateRegion','Departamento / estado'],['postalCode','Código postal']] as const).map(([key,label]) => (
                           <label key={key} className="block text-[10px] font-semibold tracking-wide text-black/70">
                             {label}
-                            <input required={!['addressLine2','stateRegion'].includes(key)} type={key==='email'?'email':'text'} value={customer[key]} onChange={(e)=>setCustomer(current=>({...current,[key]:key==='countryCode'?e.target.value.toUpperCase():e.target.value,...(key==='countryName'&&e.target.value==='Colombia'?{countryCode:'CO'}:key==='countryName'&&e.target.value==='Mexico'?{countryCode:'MX'}:key==='countryName'&&e.target.value==='United States'?{countryCode:'US'}:{})}))} maxLength={key==='countryCode'?2:180} className="mt-1 w-full border border-black/15 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-[#7555b5]" />
+                            <input required={!['addressLine2','stateRegion'].includes(key)} type={key==='email'?'email':'text'} value={customer[key]} onChange={(e)=>setCustomer(current=>({...current,[key]:e.target.value}))} maxLength={180} className="mt-1 w-full border border-black/15 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-[#7555b5]" />
                           </label>
                         ))}
+                        <label className="block text-[10px] font-semibold tracking-wide text-black/70">
+                          País de destino
+                          <select value={customer.countryCode} onChange={(event) => {
+                            const countryCode = event.target.value;
+                            const countryName = countryCode === "CO" ? "Colombia" : countryCode === "MX" ? "México" : "Estados Unidos";
+                            setCustomer((current) => ({ ...current, countryCode, countryName }));
+                          }} className="mt-1 w-full border border-black/15 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-[#7555b5]">
+                            <option value="CO">🇨🇴 Colombia (CO)</option>
+                            <option value="MX">🇲🇽 México (MX)</option>
+                            <option value="US">🇺🇸 Estados Unidos (US)</option>
+                          </select>
+                        </label>
                       </div>
                       {isColombiaDestination ? (
                         <div className="rounded border border-black/10 bg-white p-3 text-xs leading-5 text-black/65">

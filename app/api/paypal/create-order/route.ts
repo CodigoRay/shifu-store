@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FREE_SHIPPING_THRESHOLD_CENTS = 10_000;
 const INTERNATIONAL_SHIPPING_CENTS = 3_500;
+const COUNTRY_NAMES: Record<string, string> = { CO: "Colombia", MX: "México", US: "Estados Unidos" };
 
 type CartRequestItem = { variantId: string; quantity: number };
 type VariantRow = {
@@ -58,13 +59,18 @@ export async function POST(request: Request) {
     }
 
     const customerInput = body.customer ?? {};
+    const countryCode = clean(customerInput.countryCode, 2).toUpperCase();
+    if (!Object.hasOwn(COUNTRY_NAMES, countryCode)) {
+      return NextResponse.json({ error: "País de destino no válido. Selecciona Colombia, México o Estados Unidos." }, { status: 400 });
+    }
+
     const customer = {
       firstName: clean(customerInput.firstName, 80),
       lastName: clean(customerInput.lastName, 80),
       email: clean(customerInput.email, 254).toLowerCase(),
       phone: clean(customerInput.phone, 40),
-      countryCode: clean(customerInput.countryCode, 2).toUpperCase(),
-      countryName: clean(customerInput.countryName, 80),
+      countryCode,
+      countryName: COUNTRY_NAMES[countryCode],
       addressLine1: clean(customerInput.addressLine1, 180),
       addressLine2: clean(customerInput.addressLine2, 180),
       city: clean(customerInput.city, 100),
@@ -73,11 +79,11 @@ export async function POST(request: Request) {
     };
 
     if (!customer.firstName || !customer.lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || !customer.phone ||
-      !/^[A-Z]{2}$/.test(customer.countryCode) || !customer.countryName || !customer.addressLine1 || !customer.city || !customer.postalCode) {
+      !customer.addressLine1 || !customer.city || !customer.postalCode) {
       return NextResponse.json({ error: "Completa nombre, correo, teléfono y dirección de entrega" }, { status: 400 });
     }
 
-    if (customer.countryCode === "CO" || customer.countryName.toLowerCase().includes("colombia")) {
+    if (customer.countryCode === "CO") {
       return NextResponse.json({
         error: "Los pagos para Colombia estarán disponibles próximamente con Wompi. PayPal está habilitado para pedidos internacionales."
       }, { status: 400 });
