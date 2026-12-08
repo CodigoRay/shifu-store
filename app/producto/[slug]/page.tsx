@@ -70,12 +70,14 @@ export default function ProductDetailPage() {
   const [error, setError] = useState("");
   const [variantError, setVariantError] = useState("");
   const [added, setAdded] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
     let mounted = true;
 
     async function loadProduct() {
       setLoading(true);
+      setImageFailed(false);
       setProduct(null);
       setVariants([]);
       setSelectedVariantId("");
@@ -245,19 +247,29 @@ export default function ProductDetailPage() {
         <section className="grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:gap-14">
           <div>
             <div className={"relative flex aspect-[4/5] items-center justify-center overflow-hidden " + (isDigital ? "bg-[#e9e3d9] p-8" : "bg-[#e8e7e5]")}>
-              {imageUrl ? (
+              {imageUrl && !imageFailed ? (
                 <img
                   src={imageUrl}
                   alt={product.name}
+                  onError={() => setImageFailed(true)}
                   className={"h-full w-full " + (isDigital ? "object-contain" : "object-cover")}
                   fetchPriority="high"
                 />
-              ) : (
+              ) : isDigital ? (
                 <div className="flex h-[82%] w-[72%] flex-col items-center justify-between bg-[#171717] px-5 py-8 text-center text-white shadow-2xl">
                   <span className="text-[9px] font-bold tracking-[0.2em] text-[#d8c4ff]">SHIFU STORE · EBOOK</span>
                   <span className="text-2xl text-[#d8c4ff]">✳</span>
                   <span className="text-2xl font-black leading-tight">{product.name}</span>
                   <span className="text-[9px] font-bold tracking-widest text-white/60">MENTALIDAD · DISCIPLINA</span>
+                </div>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-[#e9e3d9] p-5">
+                  <svg viewBox="0 0 400 450" role="img" aria-label="Camiseta negra de referencia con emblema Shifu" className="h-full w-full drop-shadow-2xl">
+                    <path d="M145 65 L103 87 L56 169 L111 203 L142 158 L142 382 L258 382 L258 158 L289 203 L344 169 L297 87 L255 65 C242 86 222 98 200 98 C178 98 158 86 145 65 Z" fill="#171717"/>
+                    <path d="M145 65 C158 86 178 98 200 98 C222 98 242 86 255 65" fill="none" stroke="#393939" strokeWidth="8"/>
+                    <path d="M200 181 L200 226 M177 203 L223 203 M184 187 L216 219 M216 187 L184 219" stroke="#fff" strokeWidth="5" strokeLinecap="round"/>
+                    <path d="M142 382 L258 382" stroke="#393939" strokeWidth="4"/>
+                  </svg>
                 </div>
               )}
               <span className="absolute left-4 top-4 bg-[#d8c4ff] px-3 py-2 text-[9px] font-bold tracking-wider">
@@ -365,7 +377,29 @@ export default function ProductDetailPage() {
           </aside>
         </section>
 
-        {product.slug === "reconstruye-tu-mente" ? (
+        {product.slug === "camiseta-dojo-oversize" ? (
+          <section className="mt-16 border-t border-black/10 pt-10">
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">COMUNIDAD SHIFU</p>
+              <h2 className="mt-2 text-2xl font-black">Comentario de ejemplo</h2>
+              <p className="mt-2 text-xs leading-5 text-black/55">
+                Esta tarjeta es una muestra visual de cómo podría verse una reseña. No corresponde a una compra ni a un cliente real.
+              </p>
+            </div>
+            <article className="mt-5 max-w-2xl border border-black/10 bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-2xl tracking-[0.16em] text-[#b58a37]" aria-label="Cinco estrellas de ejemplo, no una calificación real">★★★★★</p>
+                <span className="bg-[#f7f2ff] px-3 py-2 text-[9px] font-bold tracking-wider text-[#60458f]">5 ESTRELLAS · EJEMPLO</span>
+              </div>
+              <p className="mt-4 text-base font-semibold leading-7 text-black/80">
+                “El diseño minimalista y el emblema Shifu le dan una identidad especial. El corte oversize aporta un estilo urbano, cómodo y fácil de combinar”.
+              </p>
+              <p className="mt-4 border-t border-black/10 pt-3 text-[9px] font-bold tracking-[0.18em] text-[#7555b5]">
+                TEXTO ILUSTRATIVO · NO ES UNA RESEÑA DE COMPRADOR
+              </p>
+            </article>
+          </section>
+        ) : product.slug === "reconstruye-tu-mente" ? (
           <section className="mt-16 border-t border-black/10 pt-10">
             <div className="max-w-2xl">
               <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">RECONSTRUYE TU MENTE</p>
