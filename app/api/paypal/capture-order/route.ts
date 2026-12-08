@@ -61,6 +61,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "El pedido no contiene productos registrados" }, { status: 500 });
     }
 
+    const productIds = [...new Set(items.map((item: { product_id: string | null }) => item.product_id).filter(Boolean))] as string[];
+    const { data: orderedProducts, error: productLookupError } = await db.from("products")
+      .select("id,category").in("id", productIds);
+    if (productLookupError || !orderedProducts || orderedProducts.length !== productIds.length) {
+      return NextResponse.json({ error: "No pudimos validar los productos del pedido." }, { status: 500 });
+    }
+    const digitalOnly = orderedProducts.length > 0 && orderedProducts.every((product: { category: string | null }) => (product.category || "").toUpperCase() === "EBOOKS");
+
     const token = await getAccessToken();
     const lookup = await fetch(`${paypalBaseUrl()}/v2/checkout/orders/${encodeURIComponent(orderID)}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -84,7 +92,7 @@ export async function POST(request: Request) {
       paypalBreakdown?.item_total?.value !== expectedSubtotal ||
       (Number(localOrder.shipping_amount || 0) > 0 && paypalBreakdown?.shipping?.currency_code !== "USD") ||
       paypalShippingValue !== expectedShipping ||
-      localOrder.shipping_country_code === "CO"
+      (localOrder.shipping_country_code === "CO" && !digitalOnly)
     ) {
       return NextResponse.json({ error: "Los importes, el envío o el destino del pago no coinciden con el pedido" }, { status: 400 });
     }
@@ -143,7 +151,7 @@ export async function POST(request: Request) {
 
     const now = new Date().toISOString();
     const { error: updateError } = await db.from("orders")
-      .update({ status: "paid", payment_status: "completed", fulfillment_status: "pending", paypal_capture_id: captureId, paid_at: now })
+      .update({ status: "paid", payment_status: "completed", fulfillment_status: digitalOnly ? "delivered" : "pending", paypal_capture_id: captureId, paid_at: now })
       .eq("id", localOrder.id)
       .neq("payment_status", "completed");
     if (updateError) {
@@ -160,7 +168,7 @@ export async function POST(request: Request) {
       amount: localOrder.total,
       currency: "USD",
     }, { onConflict: "provider_capture_id" });
-    await db.from("order_events").insert({ order_id: localOrder.id, event_type: "payment_completed", description: `Pago PayPal confirmado. Captura ${captureId}.` });
+    await db.from("order_events").insert({ order_id: localOrder.id, event_type: "payment_completed", description: digitalOnly ? `Pago PayPal confirmado. Ebook(s) disponibles mediante enlace seguro de descarga. Captura ${captureId}.` : `Pago PayPal confirmado. Captura ${captureId}.` });
 
     // A mail outage must never roll back a confirmed payment or block the success screen.
     const email = await sendOrderEmailNotification(db, localOrder.id, "order_confirmed");
