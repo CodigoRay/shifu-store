@@ -2,8 +2,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import PayPalButtons from "./components/PayPalButtons";
 import { createClient } from "@/lib/supabase/client";
+import { getProductImage } from "@/lib/product-content";
 
 type Currency = "USD" | "COP" | "MXN";
 type Cart = Record<string, number>;
@@ -107,11 +109,12 @@ function formatMoney(priceUSD: number, currency: Currency): string {
 }
 
 function Garment({ product }: { product: Product }) {
+  const productImage = getProductImage(product);
   if (product.category === "EBOOKS") {
     return (
       <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e9e3d9] p-5">
-        {product.imageUrl ? (
-          <img src={product.imageUrl} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        {productImage ? (
+          <img src={productImage} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
         ) : (
           <div className="relative flex h-[88%] w-[76%] flex-col items-center justify-between overflow-hidden bg-[#171717] px-4 py-6 text-center text-white shadow-2xl transition-transform duration-300 group-hover:-translate-y-1">
             <span className="text-[8px] font-bold tracking-[0.22em] text-[#d8c4ff]">SHIFU STORE · EBOOK PREMIUM</span>
@@ -157,12 +160,12 @@ function Garment({ product }: { product: Product }) {
       </span>
 
       <div className="transition-transform duration-300 group-hover:scale-105">
-        {product.imageUrl ? (
+        {productImage ? (
           <img
-            src={product.imageUrl}
+            src={productImage}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div
@@ -545,7 +548,9 @@ export default function Home() {
         <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:gap-x-5 lg:grid-cols-4">
           {products.map((product) => (
             <article key={product.id} className="group min-w-0">
-              <Garment product={product} />
+              <Link href={`/producto/${product.slug}`} aria-label={`Ver detalles de ${product.name}`} className="block cursor-pointer">
+                <Garment product={product} />
+              </Link>
 
               <div className="flex items-start justify-between gap-2 py-3">
                 <div className="min-w-0">
@@ -554,7 +559,7 @@ export default function Home() {
                   </p>
 
                   <h3 className="mt-1 text-xs font-bold md:text-sm">
-                    {product.name}
+                    <Link href={`/producto/${product.slug}`} className="transition hover:text-[#7555b5]">{product.name}</Link>
                   </h3>
 
                   <p className="mt-2 flex flex-wrap items-baseline gap-2 text-sm font-bold">
