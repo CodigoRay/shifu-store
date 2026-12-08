@@ -261,7 +261,7 @@ export default function ProductDetailPage() {
               </span>
             </div>
             <p className="mt-2 text-[9px] leading-4 text-black/45">
-              {isDigital ? "Portada del material digital." : "Imagen de referencia generada para la presentación; el producto físico puede tener variaciones."}
+              {isDigital ? "Portada del material digital." : product.imageUrl ? "Fotografía del producto." : "Imagen de referencia generada para la presentación; el producto físico puede tener variaciones."}
             </p>
           </div>
 
