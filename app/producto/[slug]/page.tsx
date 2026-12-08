@@ -399,16 +399,16 @@ export default function ProductDetailPage() {
               </p>
             </article>
           </section>
-        ) : product.slug === "reconstruye-tu-mente" ? (
+ {product.slug === "reconstruye-tu-mente" ? (
           <section className="mt-16 border-t border-black/10 pt-10">
             <div className="max-w-2xl">
               <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">RECONSTRUYE TU MENTE</p>
-              <h2 className="mt-2 text-2xl font-black md:text-3xl">Lo que propone esta guía</h2>
+              <h2 className="mt-2 text-2xl font-black md:text-3xl">Comentarios de ejemplo</h2>
               <p className="mt-3 text-sm leading-6 text-black/55">
-                Tres ideas clave de la experiencia de lectura y trabajo personal que encontrarás en el ebook.
+                Tres comentarios ilustrativos inspirados en los temas y recursos de esta guía.
               </p>
               <p className="mt-3 inline-flex border border-[#7555b5]/20 bg-[#f7f2ff] px-3 py-2 text-[10px] font-semibold text-[#60458f]">
-                Comentarios editoriales ilustrativos · No son reseñas de compradores
+                5 estrellas · ejemplos visuales, no calificaciones de compradores
               </p>
             </div>
 
@@ -417,18 +417,23 @@ export default function ProductDetailPage() {
                 <div className="relative h-44 overflow-hidden bg-[#eae5df]">
                   <img
                     src="https://images.unsplash.com/photo-1743385779312-73ea241025d8?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1100"
-                    alt="Cuaderno y bolígrafos sobre un escritorio, imagen ilustrativa de reflexión personal"
+                    alt="Cuaderno y bolígrafos sobre un escritorio, fotografía ilustrativa"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
                   <span className="absolute left-3 top-3 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#171717]">REFLEXIÓN</span>
                 </div>
                 <div className="p-5">
-                  <p className="text-2xl leading-none text-[#7555b5]" aria-hidden="true">“</p>
-                  <p className="text-sm leading-6 text-black/75">
-                    Una guía que invita a detenerse, reconocer lo que necesita cambiar y empezar a trabajar en uno mismo. Combina reflexión con ejercicios prácticos.
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xl tracking-[0.12em] text-[#b58a37]" aria-label="Cinco estrellas de ejemplo">★★★★★</span>
+                    <span className="bg-[#fff5d9] px-2 py-1 text-[8px] font-bold tracking-wider text-[#805b16]">5 ESTRELLAS · EJEMPLO</span>
+                  </div>
+                  <p className="mt-4 text-sm leading-6 text-black/75">
+                    “Me gusta que no se queda en frases motivacionales: invita a reflexionar sobre las heridas, la identidad y la persona que uno quiere construir”.
                   </p>
-                  <p className="mt-4 text-[9px] font-bold tracking-[0.18em] text-[#7555b5]">IDEA CENTRAL DEL LIBRO</p>
+                  <p className="mt-4 border-t border-black/10 pt-3 text-[9px] font-bold tracking-[0.14em] text-[#7555b5]">
+                    COMENTARIO ILUSTRATIVO · NO ES DE UN COMPRADOR REAL
+                  </p>
                 </div>
               </article>
 
@@ -436,18 +441,23 @@ export default function ProductDetailPage() {
                 <div className="relative h-44 overflow-hidden bg-[#eae5df]">
                   <img
                     src="https://images.unsplash.com/photo-1677132537789-7df7e19efac0?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1100"
-                    alt="Sendero que asciende por una montaña al amanecer, imagen ilustrativa de progreso"
+                    alt="Sendero de montaña al amanecer, fotografía ilustrativa de progreso"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
                   <span className="absolute left-3 top-3 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#171717]">30 DÍAS</span>
                 </div>
                 <div className="p-5">
-                  <p className="text-2xl leading-none text-[#7555b5]" aria-hidden="true">“</p>
-                  <p className="text-sm leading-6 text-black/75">
-                    El programa de 30 días organiza el trabajo personal en acciones concretas sobre mentalidad, disciplina y propósito.
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xl tracking-[0.12em] text-[#b58a37]" aria-label="Cinco estrellas de ejemplo">★★★★★</span>
+                    <span className="bg-[#fff5d9] px-2 py-1 text-[8px] font-bold tracking-wider text-[#805b16]">5 ESTRELLAS · EJEMPLO</span>
+                  </div>
+                  <p className="mt-4 text-sm leading-6 text-black/75">
+                    “El programa de 30 días me parece una forma clara de llevar las ideas a la práctica y trabajar la disciplina paso a paso”.
                   </p>
-                  <p className="mt-4 text-[9px] font-bold tracking-[0.18em] text-[#7555b5]">PROGRAMA PRÁCTICO</p>
+                  <p className="mt-4 border-t border-black/10 pt-3 text-[9px] font-bold tracking-[0.14em] text-[#7555b5]">
+                    COMENTARIO ILUSTRATIVO · NO ES DE UN COMPRADOR REAL
+                  </p>
                 </div>
               </article>
 
@@ -455,33 +465,29 @@ export default function ProductDetailPage() {
                 <div className="relative h-44 overflow-hidden bg-[#eae5df]">
                   <img
                     src="https://images.unsplash.com/photo-1769794371055-54436b54577e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1100"
-                    alt="Espacio de estudio con libros y apuntes, imagen ilustrativa de aprendizaje"
+                    alt="Libros y apuntes en un espacio de estudio, fotografía ilustrativa"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
-                  <span className="absolute left-3 top-3 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#171717]">APLICACIÓN</span>
+                  <span className="absolute left-3 top-3 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#171717]">EJERCICIOS Y BONOS</span>
                 </div>
                 <div className="p-5">
-                  <p className="text-2xl leading-none text-[#7555b5]" aria-hidden="true">“</p>
-                  <p className="text-sm leading-6 text-black/75">
-                    Los ejercicios y cinco recursos complementarios ayudan a convertir la lectura en un recorrido de cambio personal más organizado.
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xl tracking-[0.12em] text-[#b58a37]" aria-label="Cinco estrellas de ejemplo">★★★★★</span>
+                    <span className="bg-[#fff5d9] px-2 py-1 text-[8px] font-bold tracking-wider text-[#805b16]">5 ESTRELLAS · EJEMPLO</span>
+                  </div>
+                  <p className="mt-4 text-sm leading-6 text-black/75">
+                    “Me parece completo que reúna ejercicios y cinco recursos complementarios para trabajar el propósito y construir hábitos con más intención”.
                   </p>
-                  <p className="mt-4 text-[9px] font-bold tracking-[0.18em] text-[#7555b5]">EJERCICIOS Y BONOS</p>
+                  <p className="mt-4 border-t border-black/10 pt-3 text-[9px] font-bold tracking-[0.14em] text-[#7555b5]">
+                    COMENTARIO ILUSTRATIVO · NO ES DE UN COMPRADOR REAL
+                  </p>
                 </div>
               </article>
             </div>
             <p className="mt-4 text-[9px] leading-4 text-black/40">
-              Fotografías ilustrativas de Unsplash; no representan compradores ni experiencias de compra.
+              Las estrellas y los textos son ejemplos de presentación. Las fotografías son ilustrativas y no representan compradores ni experiencias de compra reales.
             </p>
-          </section>
-        ) : (
-          <section className="mt-16 border-t border-black/10 pt-10">
-            <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">COMUNIDAD SHIFU</p>
-            <h2 className="mt-2 text-2xl font-black">Opiniones de compradores</h2>
-            <div className="mt-5 border border-black/10 bg-white px-5 py-7">
-              <p className="text-sm font-bold">Todavía no hay opiniones</p>
-              <p className="mt-1 text-xs leading-5 text-black/55">Cuando lleguen las primeras compras, aquí mostraremos las reseñas reales de la comunidad.</p>
-            </div>
           </section>
         )}
 
