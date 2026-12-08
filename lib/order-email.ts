@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createDigitalDownloadSignature } from "@/lib/digital-download";
 
 type EmailType = "order_confirmed" | "order_shipped" | "order_delivered";
 type DbClient = any;
@@ -24,6 +25,7 @@ type EmailOrder = {
 };
 
 type EmailItem = {
+  product_id?: string | null;
   product_name: string;
   variant_label?: string | null;
   quantity: number;
@@ -80,7 +82,7 @@ function getSiteUrl(): string {
   }
 }
 
-function buildEmail(type: EmailType, order: EmailOrder, items: EmailItem[]) {
+function buildEmail(type: EmailType, order: EmailOrder, items: EmailItem[], digitalDownloads: { productName: string; url: string }[] = []) {
   const currency = validCurrency(order.currency);
   const firstName = (order.customer_first_name || "Hola").trim();
   const orderNumber = escapeHtml(order.order_number);
@@ -94,6 +96,13 @@ function buildEmail(type: EmailType, order: EmailOrder, items: EmailItem[]) {
       </td>
     </tr>`).join("");
 
+  const digitalDownloadBlock = digitalDownloads.length > 0 ? `
+    <div style="margin:22px 0;padding:18px;background:#f7f2ff;border:1px solid #e4d8ff;">
+      <p style="margin:0 0 8px;font-size:11px;letter-spacing:1.5px;font-weight:700;color:#7555b5;">TUS EBOOKS · DESCARGA DIGITAL</p>
+      <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#555;">Tu pago está confirmado. Utiliza estos enlaces privados para descargar tus ebooks:</p>
+      ${digitalDownloads.map((download) => `<p style="margin:10px 0;"><a href="${escapeHtml(download.url)}" style="display:inline-block;background:#171717;color:#fff;padding:12px 16px;text-decoration:none;font-size:11px;font-weight:700;">DESCARGAR ${escapeHtml(download.productName)}</a></p>`).join("")}
+      <p style="margin:12px 0 0;font-size:10px;line-height:1.5;color:#777;">Los enlaces son personales y estarán disponibles durante 30 días.</p>
+    </div>` : "";
   const trackingUrl = safeTrackingUrl(order.tracking_url);
   const trackingBlock = `
     <div style="margin:22px 0;padding:18px;background:#f7f2ff;border:1px solid #e4d8ff;">
@@ -116,6 +125,7 @@ function buildEmail(type: EmailType, order: EmailOrder, items: EmailItem[]) {
         <div style="display:flex;justify-content:space-between;padding-top:16px;font-size:15px;font-weight:700;color:#171717;"><span>Total pagado</span><span>${escapeHtml(money(order.total, currency))}</span></div>
       </div>
       <p style="margin:18px 0;font-size:13px;color:#666;">Tu número de pedido es <strong style="color:#171717;">${orderNumber}</strong>. Guarda esta referencia para consultar el avance de tu compra.</p>
+      ${digitalDownloadBlock}
       <p style="margin:22px 0;"><a href="${escapeHtml(getSiteUrl())}/seguimiento" style="display:inline-block;background:#171717;color:#fff;padding:13px 20px;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:1px;">CONSULTAR MI PEDIDO</a></p>`;
 
   if (type === "order_shipped") {
@@ -151,7 +161,8 @@ function buildEmail(type: EmailType, order: EmailOrder, items: EmailItem[]) {
       <p style="margin:0;text-align:center;font-size:11px;line-height:1.7;color:#888;">Shifu Club · Fans para fans.<br>Este es un mensaje automático relacionado con tu compra.</p>
     </div></body></html>`;
 
-  const text = `${heading}\n\n${intro.replace(/<[^>]*>/g, "")}\n\nPedido: ${order.order_number}\nSubtotal: ${money(order.subtotal ?? order.total, currency)}\nEnvío: ${Number(order.shipping_amount || 0) > 0 ? money(order.shipping_amount || 0, currency) : "Gratis"}\nTotal: ${money(order.total, currency)}\n\nConsulta tu pedido: ${getSiteUrl()}/seguimiento`;
+  const downloadsText = digitalDownloads.length ? "\n\nDESCARGAS DIGITALES (válidas durante 30 días):\n" + digitalDownloads.map((download) => download.productName + ": " + download.url).join("\n") : "";
+  const text = `${heading}\n\n${intro.replace(/<[^>]*>/g, "")}\n\nPedido: ${order.order_number}\nSubtotal: ${money(order.subtotal ?? order.total, currency)}\nEnvío: ${Number(order.shipping_amount || 0) > 0 ? money(order.shipping_amount || 0, currency) : "Gratis"}\nTotal: ${money(order.total, currency)}${downloadsText}\n\nConsulta tu pedido: ${getSiteUrl()}/seguimiento`;
   return { subject, html, text };
 }
 
@@ -213,16 +224,32 @@ export async function sendOrderEmailNotification(db: DbClient, orderId: string, 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "skipped", reason: "invalid_customer_email" };
 
     const { data: items, error: itemsError } = await db.from("order_items")
-      .select("product_name,variant_label,quantity,unit_price,line_total")
+      .select("product_id,product_name,variant_label,quantity,unit_price,line_total")
       .eq("order_id", orderId);
     if (itemsError) throw new Error("No se pudieron consultar los productos del pedido.");
+
+    const productIds = [...new Set((items ?? []).map((item: { product_id?: string | null }) => item.product_id).filter(Boolean))] as string[];
+    let digitalDownloads: { productName: string; url: string }[] = [];
+    if (productIds.length > 0 && type === "order_confirmed") {
+      const { data: digitalProducts, error: digitalProductsError } = await db.from("products")
+        .select("id,name,category,digital_file_path").in("id", productIds);
+      if (digitalProductsError) throw new Error("No se pudieron preparar las descargas digitales.");
+      const expiry = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
+      digitalDownloads = (digitalProducts ?? [])
+        .filter((product: { category: string | null; digital_file_path: string | null }) => (product.category || "").toUpperCase() === "EBOOKS" && Boolean(product.digital_file_path))
+        .map((product: { id: string; name: string }) => {
+          const signature = createDigitalDownloadSignature(orderId, product.id, expiry);
+          const url = getSiteUrl() + "/api/digital-download?orderId=" + encodeURIComponent(orderId) + "&productId=" + encodeURIComponent(product.id) + "&expires=" + expiry + "&signature=" + signature;
+          return { productName: product.name, url };
+        });
+    }
 
     claim = await claimNotification(db, orderId, type, email);
     if ("existing" in claim) {
       return { status: claim.existing === "sent" ? "already_sent" : "already_processing" };
     }
 
-    const message = buildEmail(type, order as EmailOrder, (items ?? []) as EmailItem[]);
+    const message = buildEmail(type, order as EmailOrder, (items ?? []) as EmailItem[], digitalDownloads);
     const idempotencyKey = `shifu-${type}-${orderId}`.slice(0, 240);
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
