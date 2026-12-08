@@ -777,13 +777,14 @@ export default function Home() {
                   {cartItems.map((line) => {
                     const variantLabel = [line.variant.size, line.variant.color].filter(Boolean).join(" · ") || line.variant.sku;
                     const unitPrice = line.product.priceUSD + Number(line.variant.price_adjustment || 0);
+                    const lineImage = getProductImage(line.product);
                     return (
                       <article key={line.variant.id} className="flex gap-4 border-b border-black/10 pb-4">
                         <div className={`flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden ${
                           line.product.color === "cream" ? "bg-[#e9e3d9] text-black" : line.product.color === "gray" ? "bg-[#292929] text-white" : "bg-[#141414] text-white"
                         }`}>
-                          {line.product.imageUrl ? (
-                            <img src={line.product.imageUrl} alt={line.product.name} className="h-full w-full object-cover" />
+                          {lineImage ? (
+                            <img src={lineImage} alt={line.product.name} className="h-full w-full object-cover" />
                           ) : (
                             <span className="text-center text-xs font-black tracking-widest">{line.product.artwork}</span>
                           )}
