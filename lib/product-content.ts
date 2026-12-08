@@ -13,7 +13,7 @@ export type ProductContent = {
 };
 
 const productImages: Record<string, string> = {
-  "camiseta-dojo-oversize": "/images/camiseta-dojo-v2.webp",
+  "camiseta-dojo-oversize": "/images/camiseta-dojo-v3.webp",
   "camiseta-horizonte": "/images/camiseta-horizonte.webp",
   "gorra-shifu-club": "/images/gorra-shifu.webp",
   "hoodie-esencia": "/images/hoodie-esencia.webp",
