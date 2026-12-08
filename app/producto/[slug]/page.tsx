@@ -400,7 +400,6 @@ export default function ProductDetailPage() {
             </article>
           </section>
         ) : product.slug === "reconstruye-tu-mente" ? (
-{product.slug === "reconstruye-tu-mente" ? (
           <section className="mt-16 border-t border-black/10 pt-10">
             <div className="max-w-2xl">
               <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">RECONSTRUYE TU MENTE</p>
