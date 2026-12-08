@@ -26,6 +26,7 @@ type Product = {
   name: string;
   category: string;
   priceUSD: number;
+  compareAtPriceUSD: number | null;
   imageUrl: string | null;
   color: "black" | "cream" | "gray";
   label: string;
@@ -39,6 +40,7 @@ type ProductRow = {
   name: string;
   category: string | null;
   price_usd: number | string;
+  compare_at_price_usd: number | string | null;
   image_url: string | null;
   active: boolean;
 };
@@ -82,6 +84,11 @@ const categories = [
     description: "Los detalles cuentan",
     symbol: "04",
   },
+  {
+    name: "EBOOKS",
+    description: "Guías digitales para crecer",
+    symbol: "05",
+  },
 ];
 
 function formatMoney(priceUSD: number, currency: Currency): string {
@@ -99,6 +106,24 @@ function formatMoney(priceUSD: number, currency: Currency): string {
 }
 
 function Garment({ product }: { product: Product }) {
+  if (product.category === "EBOOKS") {
+    return (
+      <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e9e3d9] p-5">
+        {product.imageUrl ? (
+          <img src={product.imageUrl} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div className="relative flex h-[88%] w-[76%] flex-col items-center justify-between overflow-hidden bg-[#171717] px-4 py-6 text-center text-white shadow-2xl transition-transform duration-300 group-hover:-translate-y-1">
+            <span className="text-[8px] font-bold tracking-[0.22em] text-[#d8c4ff]">SHIFU STORE · EBOOK PREMIUM</span>
+            <span className="text-[10px] font-black tracking-[0.18em] text-[#d8c4ff]">✳</span>
+            <span className="text-xl font-black leading-tight md:text-2xl">{product.name}</span>
+            <span className="text-[8px] font-semibold tracking-[0.18em] text-white/65">MENTALIDAD · DISCIPLINA</span>
+            <span className="border border-[#d8c4ff]/60 px-3 py-2 text-[8px] font-bold tracking-[0.18em] text-[#d8c4ff]">DESCARGA PDF</span>
+          </div>
+        )}
+        <span className="absolute left-3 top-3 z-10 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider">{product.label || "EBOOK PREMIUM"}</span>
+      </div>
+    );
+  }
   const isCap = product.category === "GORRAS";
   const isHoodie = product.category === "HOODIES";
 
@@ -194,7 +219,7 @@ export default function Home() {
         const supabase = createClient();
         const [{ data, error }, { data: variantData, error: variantError }] = await Promise.all([
           supabase.from("products")
-            .select("id, slug, name, category, price_usd, image_url, active")
+            .select("id, slug, name, category, price_usd, compare_at_price_usd, image_url, active")
             .eq("active", true)
             .order("created_at", { ascending: true }),
           supabase.from("active_product_variants")
@@ -222,6 +247,7 @@ export default function Home() {
             name: row.name,
             category: (row.category ?? "ACCESORIOS").toUpperCase(),
             priceUSD: Number(row.price_usd),
+            compareAtPriceUSD: row.compare_at_price_usd == null ? null : Number(row.compare_at_price_usd),
             imageUrl: row.image_url,
             variants: variants.filter((variant) => variant.product_id === row.id),
             ...presentation,
@@ -280,12 +306,16 @@ export default function Home() {
     (total, line) => total + (line.product.priceUSD + Number(line.variant.price_adjustment || 0)) * line.quantity,
     0,
   );
+  const isDigitalOnlyCart = cartItems.length > 0 && cartItems.every((line) => line.product.category === "EBOOKS");
+  const hasPhysicalCartItems = cartItems.some((line) => line.product.category !== "EBOOKS");
   const isColombiaDestination = customer.countryCode === "CO";
-  const shippingUSD = cartTotalUSD >= FREE_SHIPPING_THRESHOLD_USD
+  const shippingUSD = !hasPhysicalCartItems
     ? 0
-    : isColombiaDestination
-      ? LOCAL_SHIPPING_USD
-      : INTERNATIONAL_SHIPPING_USD;
+    : cartTotalUSD >= FREE_SHIPPING_THRESHOLD_USD
+      ? 0
+      : isColombiaDestination
+        ? LOCAL_SHIPPING_USD
+        : INTERNATIONAL_SHIPPING_USD;
   const amountToFreeShippingUSD = Math.max(0, FREE_SHIPPING_THRESHOLD_USD - cartTotalUSD);
   const cartGrandTotalUSD = cartTotalUSD + shippingUSD;
 
@@ -454,7 +484,7 @@ export default function Home() {
 
       {/* Categorías */}
       <section id="coleccion" className="px-5 py-3 md:px-10 md:py-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {categories.map((category, index) => (
             <a
               href="#productos"
@@ -526,19 +556,25 @@ export default function Home() {
                     {product.name}
                   </h3>
 
-                  <p className="mt-2 text-sm font-bold">
-                    {formatMoney(product.priceUSD + Number(product.variants.find((variant) => variant.id === (selectedVariantByProduct[product.id] ?? product.variants.find((item) => item.available_stock > 0)?.id))?.price_adjustment || 0), currency)}
+                  <p className="mt-2 flex flex-wrap items-baseline gap-2 text-sm font-bold">
+                    <span>{formatMoney(product.priceUSD + Number(product.variants.find((variant) => variant.id === (selectedVariantByProduct[product.id] ?? product.variants.find((item) => item.available_stock > 0)?.id))?.price_adjustment || 0), currency)}</span>
+                    {product.compareAtPriceUSD && product.compareAtPriceUSD > product.priceUSD && (
+                      <span className="text-[11px] font-medium text-black/40 line-through">{formatMoney(product.compareAtPriceUSD, currency)}</span>
+                    )}
                   </p>
+                  {product.compareAtPriceUSD && product.compareAtPriceUSD > product.priceUSD ? (
+                    <p className="mt-1 text-[9px] font-bold tracking-wider text-[#7555b5]">OFERTA DE LANZAMIENTO · AHORRAS {Math.round((1 - product.priceUSD / product.compareAtPriceUSD) * 100)}%</p>
+                  ) : (
+                    <p className="mt-1 text-[9px] text-black/50">Precio base: {formatMoney(product.priceUSD, "USD")}</p>
+                  )}
 
-                  <p className="mt-1 text-[9px] text-black/50">
-                    Precio base: {formatMoney(product.priceUSD, "USD")}
-                  </p>
-
-                  <div className="mt-3 flex gap-2">
-                    <span className="h-3 w-3 rounded-full bg-[#171717]" />
-                    <span className="h-3 w-3 rounded-full border border-black/10 bg-[#e8e0d3]" />
-                    <span className="h-3 w-3 rounded-full bg-[#cdb7f6]" />
-                  </div>
+                  {product.category !== "EBOOKS" && (
+                    <div className="mt-3 flex gap-2">
+                      <span className="h-3 w-3 rounded-full bg-[#171717]" />
+                      <span className="h-3 w-3 rounded-full border border-black/10 bg-[#e8e0d3]" />
+                      <span className="h-3 w-3 rounded-full bg-[#cdb7f6]" />
+                    </div>
+                  )}
                 </div>
 
                 <span
@@ -548,20 +584,26 @@ export default function Home() {
                   ↗
                 </span>
               </div>
-              <div className="mb-2">
-                <label className="mb-1 block text-[9px] font-bold tracking-wider text-black/55">TALLA / COLOR</label>
-                <select
-                  value={selectedVariantByProduct[product.id] ?? product.variants.find((variant) => variant.available_stock > 0)?.id ?? ""}
-                  onChange={(event) => setSelectedVariantByProduct((current) => ({ ...current, [product.id]: event.target.value }))}
-                  disabled={product.variants.length === 0}
-                  className="w-full border border-black/15 bg-white px-3 py-2 text-[11px] outline-none focus:border-[#7555b5] disabled:bg-black/5"
-                >
-                  {product.variants.length === 0 ? <option value="">Inventario por configurar</option> : product.variants.map((variant) => {
-                    const label = [variant.size, variant.color].filter(Boolean).join(" · ") || variant.sku;
-                    return <option key={variant.id} value={variant.id} disabled={variant.available_stock <= 0}>{label} — {variant.available_stock > 0 ? `${variant.available_stock} disponibles` : "Agotado"}</option>;
-                  })}
-                </select>
-              </div>
+              {product.category === "EBOOKS" ? (
+                <div className="mb-2 border border-[#7555b5]/20 bg-[#f7f2ff] px-3 py-2 text-[10px] font-semibold text-[#60458f]">
+                  PDF descargable · Entrega por correo
+                </div>
+              ) : (
+                <div className="mb-2">
+                  <label className="mb-1 block text-[9px] font-bold tracking-wider text-black/55">TALLA / COLOR</label>
+                  <select
+                    value={selectedVariantByProduct[product.id] ?? product.variants.find((variant) => variant.available_stock > 0)?.id ?? ""}
+                    onChange={(event) => setSelectedVariantByProduct((current) => ({ ...current, [product.id]: event.target.value }))}
+                    disabled={product.variants.length === 0}
+                    className="w-full border border-black/15 bg-white px-3 py-2 text-[11px] outline-none focus:border-[#7555b5] disabled:bg-black/5"
+                  >
+                    {product.variants.length === 0 ? <option value="">Inventario por configurar</option> : product.variants.map((variant) => {
+                      const label = [variant.size, variant.color].filter(Boolean).join(" · ") || variant.sku;
+                      return <option key={variant.id} value={variant.id} disabled={variant.available_stock <= 0}>{label} — {variant.available_stock > 0 ? `${variant.available_stock} disponibles` : "Agotado"}</option>;
+                    })}
+                  </select>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => addToCart(product.id, selectedVariantByProduct[product.id] ?? product.variants.find((variant) => variant.available_stock > 0)?.id ?? "")}
@@ -669,7 +711,7 @@ export default function Home() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#d8c4ff] text-3xl">✓</div>
             <p className="mt-5 text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">SHIFU CLUB</p>
             <h2 id="purchase-success-title" className="mt-2 text-2xl font-black">¡Gracias por tu compra!</h2>
-            <p className="mt-3 text-sm text-black/60">Tu pago fue confirmado y tu pedido quedó registrado.</p>
+            <p className="mt-3 text-sm text-black/60">Tu pago fue confirmado y tu pedido quedó registrado. Si compraste un ebook, revisa tu correo para acceder al enlace seguro de descarga.</p>
             <div className="mt-6 border border-black/10 bg-white p-4">
               <p className="text-[10px] font-bold tracking-widest text-black/50">NÚMERO DE PEDIDO</p>
               <p className="mt-2 text-2xl font-black">{completedOrder.orderNumber}</p>
@@ -742,9 +784,9 @@ export default function Home() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <h3 className="text-sm font-bold">{line.product.name}</h3>
-                          <p className="mt-1 text-[11px] text-black/55">{variantLabel}</p>
+                          <p className="mt-1 text-[11px] text-black/55">{line.product.category === "EBOOKS" ? "Formato PDF · Entrega digital" : variantLabel}</p>
                           <p className="mt-1 text-sm font-semibold">{formatMoney(unitPrice, currency)}</p>
-                          <p className="mt-1 text-[10px] text-black/45">Disponibles: {line.variant.available_stock}</p>
+                          {line.product.category !== "EBOOKS" && <p className="mt-1 text-[10px] text-black/45">Disponibles: {line.variant.available_stock}</p>}
                           <div className="mt-3 flex items-center gap-3">
                             <button type="button" onClick={() => changeQuantity(line.variant.id, -1)} className="h-8 w-8 border border-black/20" aria-label={`Reducir cantidad de ${line.product.name}`}>−</button>
                             <span className="min-w-4 text-center text-sm">{line.quantity}</span>
@@ -763,16 +805,16 @@ export default function Home() {
                       <span className="text-sm font-semibold">{formatMoney(cartTotalUSD, currency)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold">Envío {isColombiaDestination ? "local" : "internacional"}</span>
+                      <span className="text-sm font-semibold">{isDigitalOnlyCart ? "Entrega digital" : "Envío " + (isColombiaDestination ? "local" : "internacional")}</span>
                       <span className={`text-sm font-bold ${shippingUSD === 0 ? "text-emerald-700" : ""}`}>
-                        {shippingUSD === 0 ? "GRATIS" : formatMoney(shippingUSD, currency)}
+                        {isDigitalOnlyCart ? "Incluida" : shippingUSD === 0 ? "GRATIS" : formatMoney(shippingUSD, currency)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between border-t border-black/10 pt-2">
                       <span className="text-sm font-black">Total estimado</span>
                       <span className="text-lg font-black">{formatMoney(cartGrandTotalUSD, currency)}</span>
                     </div>
-                    {amountToFreeShippingUSD > 0 ? (
+                    {!isDigitalOnlyCart && amountToFreeShippingUSD > 0 ? (
                       <p className="text-[10px] leading-4 text-black/55">
                         Agrega {formatMoney(amountToFreeShippingUSD, currency)} en productos para obtener envío gratis.
                       </p>
@@ -781,7 +823,7 @@ export default function Home() {
                         ¡Tu pedido tiene envío gratis!
                       </p>
                     )}
-                    {isColombiaDestination && (
+                    {isColombiaDestination && !isDigitalOnlyCart && (
                       <p className="rounded border border-amber-200 bg-amber-50 p-2 text-[10px] leading-4 text-amber-900">
                         Los pagos para Colombia estarán disponibles próximamente con Wompi. La tarifa local es US$10 para compras inferiores a US$100.
                       </p>
@@ -810,9 +852,9 @@ export default function Home() {
                         <h3 className="text-sm font-black">DATOS DE ENTREGA</h3>
                         <button type="button" onClick={() => setCheckoutOpen(false)} className="text-[10px] font-bold underline underline-offset-4">VOLVER AL CARRITO</button>
                       </div>
-                      <p className="mb-3 text-xs leading-5 text-black/60">Completa tus datos de entrega. PayPal está disponible para destinos internacionales; los pagos en Colombia se habilitarán con Wompi.</p>
+                      <p className="mb-3 text-xs leading-5 text-black/60">{isDigitalOnlyCart ? "Completa tus datos de contacto. Tras confirmar el pago, enviaremos a tu correo un enlace seguro para descargar el ebook." : "Completa tus datos de entrega. PayPal está disponible para destinos internacionales; los pagos en Colombia se habilitarán con Wompi."}</p>
                       <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {([['firstName','Nombre'],['lastName','Apellidos'],['email','Correo electrónico'],['phone','Teléfono'],['addressLine1','Dirección'],['addressLine2','Apto / complemento (opcional)'],['city','Ciudad'],['stateRegion','Departamento / estado'],['postalCode','Código postal']] as const).map(([key,label]) => (
+                        {([['firstName','Nombre'],['lastName','Apellidos'],['email','Correo electrónico'],['phone','Teléfono'],['addressLine1','Dirección'],['addressLine2','Apto / complemento (opcional)'],['city','Ciudad'],['stateRegion','Departamento / estado'],['postalCode','Código postal']] as const).filter(([key]) => !isDigitalOnlyCart || !['addressLine1','addressLine2','city','stateRegion','postalCode'].includes(key)).map(([key,label]) => (
                           <label key={key} className="block text-[10px] font-semibold tracking-wide text-black/70">
                             {label}
                             <input required={!['addressLine2','stateRegion'].includes(key)} type={key==='email'?'email':'text'} value={customer[key]} onChange={(e)=>setCustomer(current=>({...current,[key]:e.target.value}))} maxLength={180} className="mt-1 w-full border border-black/15 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-[#7555b5]" />
@@ -831,12 +873,12 @@ export default function Home() {
                           </select>
                         </label>
                       </div>
-                      {isColombiaDestination ? (
+                      {isColombiaDestination && !isDigitalOnlyCart ? (
                         <div className="rounded border border-black/10 bg-white p-3 text-xs leading-5 text-black/65">
-                          El pago para Colombia estará disponible próximamente con Wompi. Por ahora, PayPal acepta pedidos con destino internacional.
+                          El pago de productos físicos para Colombia estará disponible próximamente con Wompi.
                         </div>
                       ) : (
-                        <PayPalButtons items={cartItems.map((line) => ({ variantId: line.variant.id, quantity: line.quantity }))} customer={customer} onSuccess={(result) => { setCompletedOrder({orderNumber:result.orderNumber,orderID:result.orderID}); setCart({}); setCartOpen(false); setCheckoutOpen(false); }} />
+                        <PayPalButtons items={cartItems.map((line) => ({ variantId: line.variant.id, quantity: line.quantity }))} customer={customer} digitalOnly={isDigitalOnlyCart} onSuccess={(result) => { setCompletedOrder({orderNumber:result.orderNumber,orderID:result.orderID}); setCart({}); setCartOpen(false); setCheckoutOpen(false); }} />
                       )}
                     </div>
                   )}
