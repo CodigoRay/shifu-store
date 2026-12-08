@@ -143,6 +143,15 @@ async function processCaptureCompleted(db: ReturnType<typeof adminDb>, event: Pa
     throw new Error(`PayPal capture ID mismatch for ${order.order_number}`);
   }
 
+  const { data: orderItems, error: orderItemsError } = await db.from("order_items")
+    .select("product_id").eq("order_id", order.id);
+  if (orderItemsError || !orderItems?.length) throw new Error("Could not verify Shifu order items for fulfillment");
+  const productIds = [...new Set(orderItems.map((item: { product_id: string | null }) => item.product_id).filter(Boolean))] as string[];
+  const { data: orderProducts, error: orderProductsError } = await db.from("products")
+    .select("id,category").in("id", productIds);
+  if (orderProductsError || !orderProducts || orderProducts.length !== productIds.length) throw new Error("Could not verify product types for fulfillment");
+  const digitalOnly = orderProducts.length > 0 && orderProducts.every((product: { category: string | null }) => (product.category || "").toUpperCase() === "EBOOKS");
+
   // This RPC is idempotent: when the checkout capture route already consumed
   // the reservation, replaying the webhook does not decrement inventory again.
   const { error: inventoryError } = await db.rpc("consume_order_inventory_reservation", {
@@ -155,7 +164,7 @@ async function processCaptureCompleted(db: ReturnType<typeof adminDb>, event: Pa
     .update({
       status: "paid",
       payment_status: "completed",
-      fulfillment_status: "pending",
+      fulfillment_status: digitalOnly ? "delivered" : "pending",
       paypal_capture_id: captureId,
       paid_at: order.payment_status === "completed" ? undefined : now,
     })
@@ -177,7 +186,7 @@ async function processCaptureCompleted(db: ReturnType<typeof adminDb>, event: Pa
   await db.from("order_events").insert({
     order_id: order.id,
     event_type: "payment_completed_webhook",
-    description: `PayPal Live webhook confirmed capture ${captureId}.`,
+    description: digitalOnly ? `PayPal Live webhook confirmed capture ${captureId}; digital products are available for download.` : `PayPal Live webhook confirmed capture ${captureId}.`,
   });
 
   const email = await sendOrderEmailNotification(db, order.id, "order_confirmed");
