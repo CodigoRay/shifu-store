@@ -164,13 +164,13 @@ function Garment({ product }: { product: Product }) {
         </span>
       )}
 
-      <div className="transition-transform duration-300 group-hover:scale-105">
+      <div className="absolute inset-0 z-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.02]">
         {productImage ? (
           <img
             src={productImage}
             alt={product.name}
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         ) : (
           <div
