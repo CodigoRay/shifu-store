@@ -365,20 +365,91 @@ export default function ProductDetailPage() {
           </aside>
         </section>
 
-        <section className="mt-16 border-t border-black/10 pt-10">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">COMUNIDAD SHIFU</p>
-              <h2 className="mt-2 text-2xl font-black">Opiniones de compradores</h2>
+        {product.slug === "reconstruye-tu-mente" ? (
+          <section className="mt-16 border-t border-black/10 pt-10">
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">RECONSTRUYE TU MENTE</p>
+              <h2 className="mt-2 text-2xl font-black md:text-3xl">Lo que propone esta guía</h2>
+              <p className="mt-3 text-sm leading-6 text-black/55">
+                Tres ideas clave de la experiencia de lectura y trabajo personal que encontrarás en el ebook.
+              </p>
+              <p className="mt-3 inline-flex border border-[#7555b5]/20 bg-[#f7f2ff] px-3 py-2 text-[10px] font-semibold text-[#60458f]">
+                Comentarios editoriales ilustrativos · No son reseñas de compradores
+              </p>
             </div>
-            <span className="text-xs text-black/45">0 reseñas</span>
-          </div>
-          <div className="mt-5 border border-black/10 bg-white px-5 py-7">
-            <p className="text-2xl tracking-[0.2em] text-[#c8b9e5]" aria-label="Sin calificaciones todavía">☆☆☆☆☆</p>
-            <p className="mt-3 text-sm font-bold">Todavía no hay opiniones</p>
-            <p className="mt-1 text-xs leading-5 text-black/55">Cuando lleguen las primeras compras, aquí mostraremos las reseñas reales de la comunidad.</p>
-          </div>
-        </section>
+
+            <div className="mt-6 grid gap-5 md:grid-cols-3">
+              <article className="overflow-hidden border border-black/10 bg-white shadow-sm">
+                <div className="relative h-44 overflow-hidden bg-[#eae5df]">
+                  <img
+                    src="https://images.unsplash.com/photo-1743385779312-73ea241025d8?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1100"
+                    alt="Cuaderno y bolígrafos sobre un escritorio, imagen ilustrativa de reflexión personal"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute left-3 top-3 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#171717]">REFLEXIÓN</span>
+                </div>
+                <div className="p-5">
+                  <p className="text-2xl leading-none text-[#7555b5]" aria-hidden="true">“</p>
+                  <p className="text-sm leading-6 text-black/75">
+                    Una guía que invita a detenerse, reconocer lo que necesita cambiar y empezar a trabajar en uno mismo. Combina reflexión con ejercicios prácticos.
+                  </p>
+                  <p className="mt-4 text-[9px] font-bold tracking-[0.18em] text-[#7555b5]">IDEA CENTRAL DEL LIBRO</p>
+                </div>
+              </article>
+
+              <article className="overflow-hidden border border-black/10 bg-white shadow-sm">
+                <div className="relative h-44 overflow-hidden bg-[#eae5df]">
+                  <img
+                    src="https://images.unsplash.com/photo-1677132537789-7df7e19efac0?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1100"
+                    alt="Sendero que asciende por una montaña al amanecer, imagen ilustrativa de progreso"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute left-3 top-3 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#171717]">30 DÍAS</span>
+                </div>
+                <div className="p-5">
+                  <p className="text-2xl leading-none text-[#7555b5]" aria-hidden="true">“</p>
+                  <p className="text-sm leading-6 text-black/75">
+                    El programa de 30 días organiza el trabajo personal en acciones concretas sobre mentalidad, disciplina y propósito.
+                  </p>
+                  <p className="mt-4 text-[9px] font-bold tracking-[0.18em] text-[#7555b5]">PROGRAMA PRÁCTICO</p>
+                </div>
+              </article>
+
+              <article className="overflow-hidden border border-black/10 bg-white shadow-sm">
+                <div className="relative h-44 overflow-hidden bg-[#eae5df]">
+                  <img
+                    src="https://images.unsplash.com/photo-1769794371055-54436b54577e?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1100"
+                    alt="Espacio de estudio con libros y apuntes, imagen ilustrativa de aprendizaje"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute left-3 top-3 bg-[#d8c4ff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#171717]">APLICACIÓN</span>
+                </div>
+                <div className="p-5">
+                  <p className="text-2xl leading-none text-[#7555b5]" aria-hidden="true">“</p>
+                  <p className="text-sm leading-6 text-black/75">
+                    Los ejercicios y cinco recursos complementarios ayudan a convertir la lectura en un recorrido de cambio personal más organizado.
+                  </p>
+                  <p className="mt-4 text-[9px] font-bold tracking-[0.18em] text-[#7555b5]">EJERCICIOS Y BONOS</p>
+                </div>
+              </article>
+            </div>
+            <p className="mt-4 text-[9px] leading-4 text-black/40">
+              Fotografías ilustrativas de Unsplash; no representan compradores ni experiencias de compra.
+            </p>
+          </section>
+        ) : (
+          <section className="mt-16 border-t border-black/10 pt-10">
+            <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">COMUNIDAD SHIFU</p>
+            <h2 className="mt-2 text-2xl font-black">Opiniones de compradores</h2>
+            <div className="mt-5 border border-black/10 bg-white px-5 py-7">
+              <p className="text-sm font-bold">Todavía no hay opiniones</p>
+              <p className="mt-1 text-xs leading-5 text-black/55">Cuando lleguen las primeras compras, aquí mostraremos las reseñas reales de la comunidad.</p>
+            </div>
+          </section>
+        )}
 
         <div className="mt-14 border-t border-black/10 pt-7">
           <Link href="/#productos" className="text-[10px] font-bold tracking-wider hover:text-[#7555b5]">← SEGUIR EXPLORANDO LA TIENDA</Link>
