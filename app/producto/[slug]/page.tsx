@@ -399,7 +399,8 @@ export default function ProductDetailPage() {
               </p>
             </article>
           </section>
- {product.slug === "reconstruye-tu-mente" ? (
+        ) : product.slug === "reconstruye-tu-mente" ? (
+{product.slug === "reconstruye-tu-mente" ? (
           <section className="mt-16 border-t border-black/10 pt-10">
             <div className="max-w-2xl">
               <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">RECONSTRUYE TU MENTE</p>
@@ -488,6 +489,15 @@ export default function ProductDetailPage() {
             <p className="mt-4 text-[9px] leading-4 text-black/40">
               Las estrellas y los textos son ejemplos de presentación. Las fotografías son ilustrativas y no representan compradores ni experiencias de compra reales.
             </p>
+          </section>
+        ) : (
+          <section className="mt-16 border-t border-black/10 pt-10">
+            <p className="text-[10px] font-bold tracking-[0.25em] text-[#7555b5]">COMUNIDAD SHIFU</p>
+            <h2 className="mt-2 text-2xl font-black">Opiniones de compradores</h2>
+            <div className="mt-5 border border-black/10 bg-white px-5 py-7">
+              <p className="text-sm font-bold">Todavía no hay opiniones</p>
+              <p className="mt-1 text-xs leading-5 text-black/55">Cuando lleguen las primeras compras, aquí mostraremos las reseñas reales de la comunidad.</p>
+            </div>
           </section>
         )}
 
