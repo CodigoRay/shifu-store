@@ -366,6 +366,7 @@ export default function AdminInventoryPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <a href="/admin" className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">PEDIDOS</a>
+            <a href="/admin/ebooks" className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">EBOOKS</a>
             <button type="button" onClick={() => void loadInventory().catch((reason) => setError(reason instanceof Error ? reason.message : "No se pudo actualizar el inventario."))} disabled={busy} className="bg-black px-3 py-2 text-[10px] font-bold tracking-wider text-white hover:bg-[#7555b5] disabled:opacity-50">ACTUALIZAR</button>
           </div>
         </div>
