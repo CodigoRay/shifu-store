@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 export default function AdminEbooksPage() {
-  const [name, setName] = useState("Reconstruye tu mente — Ebook Premium");
+  const [name, setName] = useState("Reconstruye tu mente");
   const [priceUsd, setPriceUsd] = useState("25");
   const [compareAtPriceUsd, setCompareAtPriceUsd] = useState("135");
   const [pdf, setPdf] = useState<File | null>(null);
