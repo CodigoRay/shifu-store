@@ -59,7 +59,7 @@ export function getProductImage(product: ProductContentInput): string | null {
   if (directMatch) return directMatch;
   if (product.imageUrl) return product.imageUrl;
   const category = (product.category ?? "").toUpperCase();
-  if (category === "CAMISETAS") return "/images/camiseta-dojo.webp";
+  if (category === "CAMISETAS") return "/images/camiseta-dojo-v3.webp";
   if (category === "GORRAS" || category === "ACCESORIOS") return "/images/gorra-shifu.webp";
   if (category === "HOODIES") return "/images/hoodie-esencia.webp";
   return null;
