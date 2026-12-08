@@ -154,10 +154,15 @@ function Garment({ product }: { product: Product }) {
 
       <span
         aria-hidden="true"
-        className="absolute right-3 top-3 text-lg text-black/60"
+        className="absolute right-3 top-3 z-10 text-lg text-black/60"
       >
         ♡
       </span>
+      {!product.imageUrl && (
+        <span className="absolute bottom-3 right-3 z-10 bg-white/85 px-2 py-1 text-[7px] font-bold tracking-wider text-black/55">
+          IMAGEN REFERENCIAL
+        </span>
+      )}
 
       <div className="transition-transform duration-300 group-hover:scale-105">
         {productImage ? (
