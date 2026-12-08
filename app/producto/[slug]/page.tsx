@@ -76,6 +76,9 @@ export default function ProductDetailPage() {
 
     async function loadProduct() {
       setLoading(true);
+      setProduct(null);
+      setVariants([]);
+      setSelectedVariantId("");
       setError("");
       setVariantError("");
 
@@ -164,12 +167,13 @@ export default function ProductDetailPage() {
         ? currentQuantityValue
         : 0;
 
-      if (currentQuantity >= selectedVariant.available_stock) {
-        setError("Ya tienes en el carrito todas las unidades disponibles de esta variante.");
+      const quantityLimit = Math.min(selectedVariant.available_stock, 20);
+      if (currentQuantity >= quantityLimit) {
+        setError("Ya alcanzaste el límite de unidades permitido para esta variante.");
         return;
       }
 
-      const next = { ...current, [selectedVariant.id]: Math.min(currentQuantity + 1, 20) };
+      const next = { ...current, [selectedVariant.id]: currentQuantity + 1 };
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
       setAdded(true);
       window.setTimeout(() => router.push("/#productos"), 550);
@@ -290,7 +294,7 @@ export default function ProductDetailPage() {
                 <select
                   id="product-variant"
                   value={selectedVariantId}
-                  onChange={(event) => setSelectedVariantId(event.target.value)}
+                  onChange={(event) => { setSelectedVariantId(event.target.value); setError(""); }}
                   disabled={variants.length === 0}
                   className="w-full border border-black/20 bg-white px-4 py-4 text-sm outline-none focus:border-[#7555b5] disabled:bg-black/5"
                 >
