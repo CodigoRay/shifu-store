@@ -53,9 +53,11 @@ const productContent: Record<string, ProductContent> = {
 };
 
 export function getProductImage(product: ProductContentInput): string | null {
-  if (product.imageUrl) return product.imageUrl;
+  // Prefer the maintained local reference for our first core SKUs so a stale
+  // or broken Supabase image_url cannot leave the storefront card blank.
   const directMatch = productImages[product.slug];
   if (directMatch) return directMatch;
+  if (product.imageUrl) return product.imageUrl;
   const category = (product.category ?? "").toUpperCase();
   if (category === "CAMISETAS") return "/images/camiseta-dojo.webp";
   if (category === "GORRAS" || category === "ACCESORIOS") return "/images/gorra-shifu.webp";
