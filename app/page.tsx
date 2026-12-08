@@ -110,11 +110,12 @@ function formatMoney(priceUSD: number, currency: Currency): string {
 
 function Garment({ product }: { product: Product }) {
   const productImage = getProductImage(product);
+  const [imageFailed, setImageFailed] = useState(false);
   if (product.category === "EBOOKS") {
     return (
       <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e9e3d9] p-5">
-        {productImage ? (
-          <img src={productImage} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
+        {productImage && !imageFailed ? (
+          <img src={productImage} alt={product.name} loading="lazy" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-contain" />
         ) : (
           <div className="relative flex h-[88%] w-[76%] flex-col items-center justify-between overflow-hidden bg-[#171717] px-4 py-6 text-center text-white shadow-2xl transition-transform duration-300 group-hover:-translate-y-1">
             <span className="text-[8px] font-bold tracking-[0.22em] text-[#d8c4ff]">SHIFU STORE · EBOOK PREMIUM</span>
@@ -158,18 +159,19 @@ function Garment({ product }: { product: Product }) {
       >
         ♡
       </span>
-      {!product.imageUrl && (
+      {(!product.imageUrl || product.slug === "camiseta-dojo-oversize" || imageFailed) && (
         <span className="absolute bottom-3 right-3 z-10 bg-white/85 px-2 py-1 text-[7px] font-bold tracking-wider text-black/55">
           IMAGEN REFERENCIAL
         </span>
       )}
 
       <div className="absolute inset-0 z-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.02]">
-        {productImage ? (
+        {productImage && !imageFailed ? (
           <img
             src={productImage}
             alt={product.name}
             loading="lazy"
+            onError={() => setImageFailed(true)}
             className="h-full w-full object-cover"
           />
         ) : (
