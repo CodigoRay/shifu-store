@@ -208,7 +208,7 @@ export default function AdminPage() {
             <p className="mt-1 text-xs text-black/50">Gestión de pedidos y entregas</p>
           </div>
           <div className="flex items-center gap-2">
-            <a href="/admin/inventario" className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">INVENTARIO</a><a href="/seguimiento" target="_blank" rel="noopener noreferrer" className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">VER SEGUIMIENTO</a><button onClick={() => void loadOrders()} className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">ACTUALIZAR</button>
+            <a href="/admin/inventario" className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">INVENTARIO</a><a href="/admin/ebooks" className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">EBOOKS</a><a href="/seguimiento" target="_blank" rel="noopener noreferrer" className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">VER SEGUIMIENTO</a><button onClick={() => void loadOrders()} className="border border-black/15 px-3 py-2 text-[10px] font-bold tracking-wider hover:bg-black/5">ACTUALIZAR</button>
             <button onClick={() => void logout()} className="bg-black px-3 py-2 text-[10px] font-bold tracking-wider text-white hover:bg-[#7555b5]">SALIR</button>
           </div>
         </div>
