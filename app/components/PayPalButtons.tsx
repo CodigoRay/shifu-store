@@ -33,10 +33,12 @@ declare global {
 export default function PayPalButtons({
   items,
   customer,
+  digitalOnly = false,
   onSuccess,
 }: {
   items: CartItem[];
   customer: CheckoutCustomer;
+  digitalOnly?: boolean;
   onSuccess: (result: { orderID: string; orderNumber: string }) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -159,7 +161,9 @@ export default function PayPalButtons({
       {message && <p role="status" className="mt-3 rounded border border-black/10 bg-white p-3 text-sm text-black/80">{message}</p>}
 
       <p className="mt-3 text-center text-[10px] leading-4 text-black/50">
-        Pago seguro mediante PayPal. El envío internacional cuesta US$35 para compras inferiores a US$100 y es gratis desde US$100.
+        {digitalOnly
+          ? "Pago seguro mediante PayPal. El enlace de descarga se enviará al correo del comprador después de confirmar el pago."
+          : "Pago seguro mediante PayPal. El envío internacional cuesta US$35 para compras inferiores a US$100 y es gratis desde US$100."}
       </p>
 
     </div>
