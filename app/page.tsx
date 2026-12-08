@@ -46,6 +46,7 @@ type ProductRow = {
 };
 
 const productPresentation: Record<string, Pick<Product, "color" | "label" | "artwork">> = {
+  "reconstruye-tu-mente": { color: "black", label: "OFERTA ESPECIAL", artwork: "MENTE" },
   "camiseta-dojo-oversize": { color: "black", label: "NUEVO", artwork: "DOJO" },
   "camiseta-horizonte": { color: "cream", label: "DESTACADO", artwork: "SHIFU" },
   "gorra-shifu-club": { color: "black", label: "MÁS VENDIDO", artwork: "✳" },
@@ -820,7 +821,7 @@ export default function Home() {
                       </p>
                     ) : (
                       <p className="text-[10px] leading-4 font-semibold text-emerald-700">
-                        ¡Tu pedido tiene envío gratis!
+                        {isDigitalOnlyCart ? "Entrega digital incluida." : "¡Tu pedido tiene envío gratis!"}
                       </p>
                     )}
                     {isColombiaDestination && !isDigitalOnlyCart && (
