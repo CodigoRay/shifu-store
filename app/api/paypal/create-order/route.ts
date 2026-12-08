@@ -78,9 +78,8 @@ export async function POST(request: Request) {
       postalCode: clean(customerInput.postalCode, 30),
     };
 
-    if (!customer.firstName || !customer.lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || !customer.phone ||
-      !customer.addressLine1 || !customer.city || !customer.postalCode) {
-      return NextResponse.json({ error: "Completa nombre, correo, teléfono y dirección de entrega" }, { status: 400 });
+    if (!customer.firstName || !customer.lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || !customer.phone) {
+      return NextResponse.json({ error: "Completa nombre, apellidos, correo y teléfono." }, { status: 400 });
     }
 
     const quantities = new Map<string, number>();
