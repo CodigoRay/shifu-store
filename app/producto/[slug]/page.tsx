@@ -56,6 +56,26 @@ function formatMoney(priceUSD: number, currency: Currency) {
 function variantLabel(variant: ProductVariant) {
   return [variant.size, variant.color].filter(Boolean).join(" · ") || variant.sku;
 }
+function colorHex(variant: ProductVariant): string {
+  if (variant.color_hex && /^#[0-9a-f]{6}$/i.test(variant.color_hex)) return variant.color_hex;
+  const value = (variant.color ?? "").toLowerCase();
+  if (value.includes("crema") || value.includes("cream") || value.includes("beige")) return "#e8e0d3";
+  if (value.includes("gris") || value.includes("gray") || value.includes("grey")) return "#777777";
+  if (value.includes("lila") || value.includes("morado") || value.includes("purple")) return "#cdb7f6";
+  if (value.includes("blanco") || value.includes("white")) return "#ffffff";
+  return "#171717";
+}
+
+function colorImageFilter(variant?: ProductVariant): string | undefined {
+  const value = (variant?.color ?? "").toLowerCase();
+  if (!value) return undefined;
+  if (value.includes("negro") || value.includes("black")) return "grayscale(1) brightness(.42) contrast(1.15)";
+  if (value.includes("crema") || value.includes("cream") || value.includes("beige")) return "sepia(.22) saturate(.72) brightness(1.12)";
+  if (value.includes("gris") || value.includes("gray") || value.includes("grey")) return "grayscale(1) brightness(.82)";
+  if (value.includes("blanco") || value.includes("white")) return "grayscale(1) brightness(1.7)";
+  return undefined;
+}
+
 
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -143,6 +163,9 @@ export default function ProductDetailPage() {
   }, [slug]);
 
   const selectedVariant = variants.find((variant) => variant.id === selectedVariantId) ?? null;
+  const selectedColor = selectedVariant?.color ?? variants.find((variant) => variant.available_stock > 0)?.color ?? null;
+  const colorOptions = [...new Map(variants.filter((variant) => variant.color).map((variant) => [variant.color!.toLowerCase(), variant])).values()];
+  const variantsForSelectedColor = selectedColor ? variants.filter((variant) => variant.color?.toLowerCase() === selectedColor.toLowerCase()) : variants;
   const unitPriceUSD = product ? product.priceUSD + Number(selectedVariant?.price_adjustment ?? 0) : 0;
   const isDigital = product?.category === "EBOOKS";
   const contentData = useMemo(
@@ -253,6 +276,7 @@ export default function ProductDetailPage() {
                   alt={product.name}
                   onError={() => setImageFailed(true)}
                   className={"h-full w-full " + (isDigital ? "object-contain" : "object-cover")}
+                  style={{ filter: isDigital ? undefined : colorImageFilter(selectedVariant ?? undefined) }}
                   fetchPriority="high"
                 />
               ) : isDigital ? (
@@ -301,26 +325,64 @@ export default function ProductDetailPage() {
                 PDF descargable · Entrega digital por correo · Sin costo de envío
               </div>
             ) : (
-              <div className="mt-7">
-                <label htmlFor="product-variant" className="mb-2 block text-[10px] font-bold tracking-wider text-black/60">SELECCIONA TALLA / COLOR</label>
-                <select
-                  id="product-variant"
-                  value={selectedVariantId}
-                  onChange={(event) => { setSelectedVariantId(event.target.value); setError(""); }}
-                  disabled={variants.length === 0}
-                  className="w-full border border-black/20 bg-white px-4 py-4 text-sm outline-none focus:border-[#7555b5] disabled:bg-black/5"
-                >
-                  {variants.length === 0 ? <option value="">Inventario por configurar</option> : variants.map((variant) => (
-                    <option key={variant.id} value={variant.id} disabled={variant.available_stock <= 0}>
-                      {variantLabel(variant)} — {variant.available_stock > 0 ? variant.available_stock + " disponibles" : "Agotado"}
-                    </option>
-                  ))}
-                </select>
-                {selectedVariant && (
-                  <p className="mt-2 text-[10px] text-black/50">
-                    {inStock ? selectedVariant.available_stock + " unidades disponibles" : "Esta variante está agotada"}
-                  </p>
-                )}
+              <div className="mt-7 space-y-5">
+                <div>
+                  <p className="mb-3 text-[10px] font-bold tracking-wider text-black/60">COLOR: <span className="font-medium text-black">{selectedColor ?? "No disponible"}</span></p>
+                  {colorOptions.length > 0 ? (
+                    <div className="flex flex-wrap gap-3" aria-label="Colores disponibles">
+                      {colorOptions.map((option) => {
+                        const active = selectedColor?.toLowerCase() === option.color?.toLowerCase();
+                        const available = variants.some((variant) => variant.color?.toLowerCase() === option.color?.toLowerCase() && variant.available_stock > 0);
+                        return (
+                          <button
+                            key={option.color}
+                            type="button"
+                            title={option.color ?? "Color"}
+                            aria-label={`Seleccionar color ${option.color}`}
+                            aria-pressed={active}
+                            disabled={!available}
+                            onClick={() => {
+                              const choices = variants.filter((variant) => variant.color?.toLowerCase() === option.color?.toLowerCase());
+                              const nextVariant = choices.find((variant) => variant.size === selectedVariant?.size && variant.available_stock > 0)
+                                ?? choices.find((variant) => variant.available_stock > 0)
+                                ?? choices[0];
+                              if (nextVariant) {
+                                setSelectedVariantId(nextVariant.id);
+                                setError("");
+                              }
+                            }}
+                            className={`h-8 w-8 rounded-full border transition ${active ? "ring-2 ring-[#7555b5] ring-offset-2" : "border-black/20"} ${available ? "" : "opacity-30"}`}
+                            style={{ backgroundColor: colorHex(option) }}
+                          />
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-black/50">No hay colores configurados para este producto.</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="product-variant" className="mb-2 block text-[10px] font-bold tracking-wider text-black/60">TALLA / VARIANTE</label>
+                  <select
+                    id="product-variant"
+                    value={selectedVariantId}
+                    onChange={(event) => { setSelectedVariantId(event.target.value); setError(""); }}
+                    disabled={variants.length === 0}
+                    className="w-full border border-black/20 bg-white px-4 py-4 text-sm outline-none focus:border-[#7555b5] disabled:bg-black/5"
+                  >
+                    {variants.length === 0 ? <option value="">Inventario por configurar</option> : variantsForSelectedColor.map((variant) => (
+                      <option key={variant.id} value={variant.id} disabled={variant.available_stock <= 0}>
+                        {variant.size ?? variantLabel(variant)} — {variant.available_stock > 0 ? variant.available_stock + " disponibles" : "Agotado"}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedVariant && (
+                    <p className="mt-2 text-[10px] text-black/50">
+                      {inStock ? selectedVariant.available_stock + " unidades disponibles" : "Esta variante está agotada"}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
