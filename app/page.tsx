@@ -20,6 +20,26 @@ type ProductVariant = {
   available_stock: number;
 };
 type CartLine = { product: Product; variant: ProductVariant; quantity: number };
+function colorHex(variant: ProductVariant): string {
+  if (variant.color_hex && /^#[0-9a-f]{6}$/i.test(variant.color_hex)) return variant.color_hex;
+  const value = (variant.color ?? "").toLowerCase();
+  if (value.includes("crema") || value.includes("cream") || value.includes("beige")) return "#e8e0d3";
+  if (value.includes("gris") || value.includes("gray") || value.includes("grey")) return "#777777";
+  if (value.includes("lila") || value.includes("morado") || value.includes("purple")) return "#cdb7f6";
+  if (value.includes("blanco") || value.includes("white")) return "#ffffff";
+  return "#171717";
+}
+
+function colorImageFilter(variant?: ProductVariant): string | undefined {
+  const value = (variant?.color ?? "").toLowerCase();
+  if (!value) return undefined;
+  if (value.includes("negro") || value.includes("black")) return "grayscale(1) brightness(.42) contrast(1.15)";
+  if (value.includes("crema") || value.includes("cream") || value.includes("beige")) return "sepia(.22) saturate(.72) brightness(1.12)";
+  if (value.includes("gris") || value.includes("gray") || value.includes("grey")) return "grayscale(1) brightness(.82)";
+  if (value.includes("blanco") || value.includes("white")) return "grayscale(1) brightness(1.7)";
+  return undefined;
+}
+
 type CheckoutCustomer = { firstName:string; lastName:string; email:string; phone:string; countryCode:string; countryName:string; addressLine1:string; addressLine2:string; city:string; stateRegion:string; postalCode:string };
 
 type Product = {
@@ -108,7 +128,7 @@ function formatMoney(priceUSD: number, currency: Currency): string {
   ).format(amount);
 }
 
-function Garment({ product }: { product: Product }) {
+function Garment({ product, selectedVariant }: { product: Product; selectedVariant?: ProductVariant }) {
   const productImage = getProductImage(product);
   const [imageFailed, setImageFailed] = useState(false);
   if (product.category === "EBOOKS") {
@@ -173,6 +193,7 @@ function Garment({ product }: { product: Product }) {
             loading="lazy"
             onError={() => setImageFailed(true)}
             className="h-full w-full object-cover"
+            style={{ filter: colorImageFilter(selectedVariant) }}
           />
         ) : (
           <div
@@ -556,7 +577,7 @@ export default function Home() {
           {products.map((product) => (
             <article key={product.id} className="group min-w-0">
               <Link href={`/producto/${product.slug}`} aria-label={`Ver detalles de ${product.name}`} className="block cursor-pointer">
-                <Garment product={product} />
+                <Garment product={product} selectedVariant={product.variants.find((variant) => variant.id === (selectedVariantByProduct[product.id] ?? product.variants.find((item) => item.available_stock > 0)?.id))} />
               </Link>
 
               <div className="flex items-start justify-between gap-2 py-3">
@@ -582,10 +603,33 @@ export default function Home() {
                   )}
 
                   {product.category !== "EBOOKS" && (
-                    <div className="mt-3 flex gap-2">
-                      <span className="h-3 w-3 rounded-full bg-[#171717]" />
-                      <span className="h-3 w-3 rounded-full border border-black/10 bg-[#e8e0d3]" />
-                      <span className="h-3 w-3 rounded-full bg-[#cdb7f6]" />
+                    <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Colores disponibles">
+                      {[...new Map(product.variants.filter((variant) => variant.color).map((variant) => [variant.color!.toLowerCase(), variant])).values()].map((variant) => {
+                        const selected = product.variants.find((item) => item.id === selectedVariantByProduct[product.id]);
+                        const isSelected = selected?.color?.toLowerCase() === variant.color?.toLowerCase();
+                        const available = product.variants.some((item) => item.color?.toLowerCase() === variant.color?.toLowerCase() && item.available_stock > 0);
+                        return (
+                          <button
+                            key={variant.color}
+                            type="button"
+                            title={variant.color ?? "Color"}
+                            aria-label={`Seleccionar color ${variant.color}`}
+                            aria-pressed={isSelected}
+                            disabled={!available}
+                            onClick={() => {
+                              const sameColor = product.variants.filter((item) => item.color?.toLowerCase() === variant.color?.toLowerCase());
+                              const currentSize = selected?.size;
+                              const next = sameColor.find((item) => item.size === currentSize && item.available_stock > 0)
+                                ?? sameColor.find((item) => item.available_stock > 0)
+                                ?? sameColor[0];
+                              if (next) setSelectedVariantByProduct((current) => ({ ...current, [product.id]: next.id }));
+                            }}
+                            className={`h-5 w-5 rounded-full border transition ${isSelected ? "ring-2 ring-[#7555b5] ring-offset-2" : "border-black/20"} ${available ? "" : "opacity-30"}`}
+                            style={{ backgroundColor: colorHex(variant) }}
+                          />
+                        );
+                      })}
+                      <span className="text-[9px] text-black/50">{product.variants.find((variant) => variant.id === selectedVariantByProduct[product.id])?.color ?? "Selecciona color"}</span>
                     </div>
                   )}
                 </div>
